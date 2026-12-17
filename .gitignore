@@ -32,3 +32,6 @@ Thumbs.db
 
 # Keep generated API reference docs (these should be committed)
 # api-reference/ - This directory should be committed
+
+# Generated PDF books
+build/

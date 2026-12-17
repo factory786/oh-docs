@@ -23,6 +23,26 @@ yarn global add mint
 mint dev
 ```
 
+## PDF Books
+
+`scripts/build-pdf.py` turns the pages listed in `docs.json` into PDF books with
+pandoc and Tectonic. The `Makefile` wraps the common builds:
+
+```bash
+make pdf            # one PDF per tab, then the combined book
+make pdf-separate   # one PDF per tab: home, sdk, cloud, ...
+make pdf-combined   # openhands-documentation.pdf
+make check          # validate navigation only, no PDF engine needed
+```
+
+Books land in `build/pdf/`. The script is also usable directly:
+
+```bash
+python scripts/build-pdf.py --combined
+```
+
+See [PDF Export](overview/pdf-export.mdx) for options.
+
 ## Deployment
 
 The documentation site is automatically deployed via Mintlify when changes are pushed to the main branch.
