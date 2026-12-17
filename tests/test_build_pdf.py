@@ -342,6 +342,15 @@ class TestBookAssembly:
         assert build_pdf.main(["--check"]) == 0
 
 
+def test_non_latin_script_names_are_spelled_out():
+    assert build_pdf.sanitize_text("| 日本語 | `ja` |") == "| Japanese | `ja` |"
+    assert build_pdf.sanitize_text("Українська") == "Ukrainian"
+
+
+def test_unknown_scripts_fall_back_to_a_placeholder():
+    assert build_pdf.sanitize_text("مرحبا") == "?????"
+
+
 def test_table_column_widths_are_balanced():
     tex = (
         "\\begin{longtable}[]{@{}\n"
