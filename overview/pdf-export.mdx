@@ -1,0 +1,113 @@
+---
+title: PDF Export
+description: Build printable PDF books from this documentation site.
+---
+
+This site can render its own content as PDF books. The `scripts/build-pdf.py` script reads the navigation in `docs.json`, converts every listed page from MDX to Markdown, and passes the result to pandoc with the Tectonic LaTeX engine. Chapter order follows the sidebar, so each book matches the site navigation.
+
+## Prerequisites
+
+- Python 3.11 or later. The script uses only the standard library.
+- [Pandoc](https://pandoc.org/installing.html) 3.x.
+- [Tectonic](https://tectonic-typesetting.github.io/). Tectonic downloads the LaTeX packages it needs on the first run.
+- Optional: the [Mermaid CLI](https://github.com/mermaid-js/mermaid-cli) (`mmdc`), which renders diagrams as images. Without it, diagrams print as Mermaid source. Install it with `npm install -g @mermaid-js/mermaid-cli`.
+
+## Build the Books with make
+
+```bash
+make pdf            # one PDF per tab, then the combined book
+make pdf-separate   # one PDF per tab
+make pdf-combined   # a single book with every tab as a part
+make check          # validate the navigation, no PDF engine needed
+make clean          # remove build/pdf
+```
+
+Override the toolchain when the binaries live outside your `PATH`:
+
+```bash
+make pdf PANDOC=/opt/pandoc/bin/pandoc PDF_ENGINE=tectonic OUTPUT_DIR=/tmp/books
+```
+
+## Build One Book per Tab
+
+```bash
+python scripts/build-pdf.py
+```
+
+The script writes one PDF per top-level tab to `build/pdf/`: `home.pdf`, `agent-canvas.pdf`, `sdk.pdf`, `cloud.pdf`, `enterprise.pdf`, and `enterprise-cookbook.pdf`.
+
+## Build a Single Combined Book
+
+```bash
+python scripts/build-pdf.py --combined
+```
+
+The script writes `build/pdf/openhands-documentation.pdf` with every tab in navigation order.
+
+## Select Tabs
+
+```bash
+python scripts/build-pdf.py --tabs SDK,Cloud
+```
+
+Tab names are case-insensitive.
+
+## Review the Intermediate Markdown
+
+```bash
+python scripts/build-pdf.py --tabs SDK --markdown-only --keep-markdown
+```
+
+The script writes `build/pdf/sdk.md` and skips pandoc. Use this file to check how a page was converted, or run pandoc yourself:
+
+```bash
+pandoc build/pdf/sdk.md --pdf-engine=tectonic -o sdk.pdf
+```
+
+## Validate Navigation
+
+```bash
+python scripts/build-pdf.py --check
+```
+
+The command fails when a page listed in `docs.json` is missing or cannot be converted.
+
+## Options
+
+| Option | Effect |
+|--------|--------|
+| `--output-dir DIR` | Write books to `DIR` instead of `build/pdf`. |
+| `--title NAME` | Prefix book titles with `NAME` instead of `OpenHands`. |
+| `--toc-depth N` | Set the table of contents depth. The default is 2. |
+| `--offline` | Skip remote image downloads, diagram rendering, and print a placeholder instead. |
+| `--no-mermaid` | Print Mermaid diagrams as source instead of rendering them. |
+| `--pandoc PATH` | Use a specific pandoc binary. |
+| `--pdf-engine PATH` | Use a specific Tectonic binary. |
+| `--no-lua-filter` | Render without the callout styling filter. |
+
+## How Pages Are Converted
+
+- Frontmatter titles become chapter or section headings, and descriptions become an italic line under the heading.
+- Callouts such as `<Note>` and `<Warning>` become labeled blocks.
+- `<Tabs>`, `<Accordion>`, and `<Steps>` become labeled sections, so content that the site hides behind a click stays readable.
+- `<Tree>` renders as a text tree, and `<CodeBlock>` renders as a fenced code block.
+- Snippets are inlined before conversion.
+- MDX imports, exports, expressions, and comments are removed.
+- Internal links lose their target because they point at site routes. External links are kept.
+- Root-relative image paths resolve to files in the repository. Remote images download once to `~/.cache/oh-docs-pdf-images`. Set `OH_DOCS_PDF_IMAGE_CACHE` to use a different cache directory.
+- Mermaid diagrams render to PNG images in the same cache. Each diagram renders once, and later builds reuse the cached image.
+- Code lines longer than 82 characters wrap, because LaTeX cannot break a highlighted line. Code renders one size smaller than body text so most examples fit.
+- Author numbering such as `1. Access the Dashboard` is dropped from headings, because LaTeX numbers sections itself.
+
+## What Is Not Included
+
+- API reference pages. Mintlify generates them from the OpenAPI files in `openapi/`, so they have no MDX source. Read them in the REST API section of the site.
+- Site search, navigation chrome, and interactive elements. The books are linear text.
+- Syntax highlighting themes beyond the pandoc default, and clickable internal links.
+- Scripts that the Latin Modern fonts do not cover. Chinese, Korean, and Cyrillic language names in the settings tables print as blanks; the locale codes beside them stay readable.
+
+Compare a build against the live site with `https://docs.openhands.dev/llms.txt`, which lists every deployed page. Every page with an MDX file is in `docs.json`, and every page in `docs.json` is in a book.
+
+## Continuous Integration
+
+The `Build PDF Books` workflow (`.github/workflows/build-pdf.yml`) builds the books and uploads them as workflow artifacts. Start it from the Actions tab with **Run workflow**. It also runs a weekly build and validates the navigation on pull requests.

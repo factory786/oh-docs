@@ -1,0 +1,124 @@
+name: Build PDF Books
+
+on:
+  pull_request:
+    paths:
+      - 'docs.json'
+      - 'scripts/build-pdf.py'
+      - 'scripts/pdf/**'
+      - 'tests/test_build_pdf.py'
+      - '.github/workflows/build-pdf.yml'
+  workflow_dispatch:
+    inputs:
+      tabs:
+        description: 'Comma-separated tabs to build (empty builds every tab)'
+        required: false
+        default: ''
+        type: string
+  schedule:
+    # Weekly refresh so the artifacts track the documentation.
+    - cron: '0 3 * * 1'
+
+permissions:
+  contents: read
+
+env:
+  PANDOC_VERSION: '3.7.0.2'
+  TECTONIC_VERSION: '0.15.0'
+
+jobs:
+  validate:
+    name: Validate PDF conversion
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install test dependencies
+        run: pip install pytest
+
+      - name: Check navigation converts
+        run: python scripts/build-pdf.py --check
+
+      - name: Run PDF builder tests
+        run: pytest -q tests/test_build_pdf.py -k "not smoke"
+
+  build:
+    name: Build PDF books
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install pandoc
+        run: |
+          curl -fsSL -o pandoc.deb \
+            "https://github.com/jgm/pandoc/releases/download/${PANDOC_VERSION}/pandoc-${PANDOC_VERSION}-1-amd64.deb"
+          sudo dpkg -i pandoc.deb
+          pandoc --version | head -1
+
+      - name: Install Tectonic
+        run: |
+          curl -fsSL -o tectonic.tar.gz \
+            "https://github.com/tectonic-typesetting/tectonic/releases/download/tectonic%40${TECTONIC_VERSION}/tectonic-${TECTONIC_VERSION}-x86_64-unknown-linux-musl.tar.gz"
+          tar xzf tectonic.tar.gz
+          sudo install -m 0755 tectonic /usr/local/bin/tectonic
+          tectonic --version
+
+      - name: Cache Tectonic packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/Tectonic
+          key: tectonic-${{ env.TECTONIC_VERSION }}-${{ hashFiles('scripts/pdf/**') }}
+
+      - name: Cache downloaded images
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/oh-docs-pdf-images
+          key: pdf-images-${{ hashFiles('docs.json', '**/*.mdx') }}
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Cache Puppeteer browser
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/puppeteer
+          key: puppeteer-${{ runner.os }}-${{ hashFiles('.github/workflows/build-pdf.yml') }}
+
+      - name: Install Mermaid CLI
+        run: |
+          npm install -g @mermaid-js/mermaid-cli
+          mmdc --version
+
+      - name: Build books
+        env:
+          TABS: ${{ inputs.tabs }}
+        run: |
+          args=(--output-dir build/pdf)
+          if [ -n "$TABS" ]; then
+            args+=(--tabs "$TABS")
+          fi
+          python scripts/build-pdf.py "${args[@]}"
+
+      - name: Upload PDFs
+        uses: actions/upload-artifact@v4
+        with:
+          name: openhands-docs-pdf
+          path: build/pdf/*.pdf
+          if-no-files-found: error
+          retention-days: 30

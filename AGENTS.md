@@ -100,6 +100,30 @@ uv run --with pytest --with requests pytest -q tests/
 
 (You can still use `pip install ...` if you prefer a long-lived local environment.)
 
+### PDF books
+
+`scripts/build-pdf.py` builds PDF books from the `docs.json` navigation with pandoc and
+Tectonic. Output defaults to the git-ignored `build/pdf/`. `make pdf` builds both the
+per-tab books and the combined book; `make pdf-separate` and `make pdf-combined` build
+one or the other.
+
+```bash
+make pdf                                 # every book
+python scripts/build-pdf.py --combined   # a single book, without make
+python scripts/build-pdf.py --check      # validate that every page converts
+```
+
+Pandoc writes LaTeX first and Tectonic compiles it, so `blend_table_widths()` can pull
+table column widths toward an even split before typesetting; `--pdf-engine` cannot do that.
+
+- Component conversion lives in `convert_components()`; callout styling lives in
+  `scripts/pdf/pdf-style.lua`.
+- `tests/test_build_pdf.py` covers the converter and checks that every page in `docs.json`
+  converts without leftover JSX.
+- `.github/workflows/build-pdf.yml` validates pull requests and uploads artifacts on manual
+  and weekly runs.
+- Reader-facing page: `overview/pdf-export.mdx`.
+
 ## Cross-repo sync automation (important)
 
 A lot of SDK documentation is **derived from** or **kept in sync with** `OpenHands/software-agent-sdk`.

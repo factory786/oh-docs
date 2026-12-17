@@ -135,7 +135,8 @@
             "group": "Contributing",
             "pages": [
               "overview/contributing",
-              "overview/issue-lifecycle"
+              "overview/issue-lifecycle",
+              "overview/pdf-export"
             ]
           }
         ]
