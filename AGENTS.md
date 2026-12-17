@@ -111,6 +111,8 @@ one or the other.
 make pdf                                 # every book
 python scripts/build-pdf.py --combined   # a single book, without make
 python scripts/build-pdf.py --check      # validate that every page converts
+make bundle                              # zip every book for download
+make serve                               # serve build/pdf over HTTP
 ```
 
 Pandoc writes LaTeX first and Tectonic compiles it, so `blend_table_widths()` can pull

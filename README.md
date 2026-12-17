@@ -33,6 +33,8 @@ make pdf            # one PDF per tab, then the combined book
 make pdf-separate   # one PDF per tab: home, sdk, cloud, ...
 make pdf-combined   # openhands-documentation.pdf
 make check          # validate navigation only, no PDF engine needed
+make bundle         # pack every book into openhands-docs-pdfs.zip
+make serve          # serve build/pdf over HTTP for download
 ```
 
 Books land in `build/pdf/`. The script is also usable directly:

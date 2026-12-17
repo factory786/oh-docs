@@ -28,6 +28,23 @@ Override the toolchain when the binaries live outside your `PATH`:
 make pdf PANDOC=/opt/pandoc/bin/pandoc PDF_ENGINE=tectonic OUTPUT_DIR=/tmp/books
 ```
 
+## Download the Books
+
+The books are plain files in `build/pdf/`. To hand them to someone, pack them into one archive:
+
+```bash
+make bundle
+```
+
+That writes `build/pdf/openhands-docs-pdfs.zip` with every PDF. To serve them over HTTP instead, for example from a container or a build machine:
+
+```bash
+make serve                 # http://localhost:8000
+make serve PORT=12000      # another port
+```
+
+`make serve` lists the directory, so each book is a download link.
+
 ## Build One Book per Tab
 
 ```bash
