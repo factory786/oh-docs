@@ -89,6 +89,7 @@ HEADER_INCLUDES = r"""
 \newtcolorbox{ohtip}{enhanced,breakable,colback=green!3,colframe=green!45!black,boxrule=0pt,leftrule=2.5pt,arc=1pt,left=6pt,right=6pt,top=4pt,bottom=4pt}
 \newtcolorbox{ohinfo}{enhanced,breakable,colback=black!2,colframe=black!45,boxrule=0pt,leftrule=2.5pt,arc=1pt,left=6pt,right=6pt,top=4pt,bottom=4pt}
 \newtcolorbox{ohcheck}{enhanced,breakable,colback=green!3,colframe=green!45!black,boxrule=0pt,leftrule=2.5pt,arc=1pt,left=6pt,right=6pt,top=4pt,bottom=4pt}
+\newtcolorbox{ohcard}{enhanced,breakable,colback=black!2,colframe=black!20,boxrule=0pt,leftrule=2pt,arc=0pt,left=6pt,right=6pt,top=3pt,bottom=3pt}
 \usepackage{graphicx}
 \usepackage{xcolor}
 \usepackage{fancyhdr}
@@ -258,15 +259,40 @@ CHAR_REPLACEMENTS = {
     "\u252c": "+",
     "\u2534": "+",
     "\u253c": "+",
+    "\u222a": "U",  # union
+    "\u2260": "!=",  # not equal to
+    "\u2194": "<->",  # left right arrow
+    "\u2139": "i",  # information source
+    "\u26a1": "!",  # high voltage
+    "\u2728": "*",  # sparkles
+    "\u23f1": "",  # stopwatch
+    "\u23ed": ">>",  # next track button
 }
 EMOJI_RE = re.compile("[\U0001F000-\U0001FAFF\u2b00-\u2bff]")
+
+# The PDF fonts cover Latin, not other scripts. Language names are spelled out
+# so a language picker table does not print empty cells.
+SCRIPT_FALLBACKS = {
+    "日本語": "Japanese",
+    "简体中文": "Chinese (Simplified)",
+    "繁體中文": "Chinese (Traditional)",
+    "한국어": "Korean",
+    "Українська": "Ukrainian",
+}
+UNRENDERABLE_RE = re.compile(
+    "[\u0400-\u04ff\u0590-\u05ff\u0600-\u06ff\u0900-\u097f\u0e00-\u0e7f"
+    "\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uac00-\ud7af\uf900-\ufaff]"
+)
 
 
 def sanitize_text(text: str) -> str:
     """Replace characters that are missing from the default PDF fonts."""
+    for word, replacement in SCRIPT_FALLBACKS.items():
+        text = text.replace(word, replacement)
     for character, replacement in CHAR_REPLACEMENTS.items():
         text = text.replace(character, replacement)
-    return EMOJI_RE.sub("", text)
+    text = EMOJI_RE.sub("", text)
+    return UNRENDERABLE_RE.sub("?", text)
 FENCE_RE = re.compile(r"^[ \t]*(`{3,}|~{3,})(.*)$")
 
 

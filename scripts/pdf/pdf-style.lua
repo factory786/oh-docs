@@ -20,6 +20,10 @@ local environments = {
   check = "ohcheck",
 }
 
+-- Cards hold a title and a one-line description. Boxing them keeps the title
+-- attached to its description instead of reading as a stray heading.
+local plain_boxes = { card = "ohcard" }
+
 local function contains_callout(blocks)
   local found = false
   pandoc.walk_block(pandoc.Div(blocks), {
@@ -33,6 +37,16 @@ local function contains_callout(blocks)
 end
 
 function Div(div)
+  -- Breakable boxes cannot nest, so a card that holds a callout stays plain.
+  if div.classes:includes("card") and not contains_callout(div.content) then
+    local boxed = pandoc.List({
+      pandoc.RawBlock("latex", "\\begin{" .. plain_boxes.card .. "}"),
+    })
+    boxed:extend(div.content)
+    boxed:insert(pandoc.RawBlock("latex", "\\end{" .. plain_boxes.card .. "}"))
+    return boxed
+  end
+
   if not div.classes:includes("callout") then
     return nil
   end

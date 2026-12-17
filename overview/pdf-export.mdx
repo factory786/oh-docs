@@ -104,7 +104,7 @@ The command fails when a page listed in `docs.json` is missing or cannot be conv
 - API reference pages. Mintlify generates them from the OpenAPI files in `openapi/`, so they have no MDX source. Read them in the REST API section of the site.
 - Site search, navigation chrome, and interactive elements. The books are linear text.
 - Syntax highlighting themes beyond the pandoc default, and clickable internal links.
-- Scripts that the Latin Modern fonts do not cover. Chinese, Korean, and Cyrillic language names in the settings tables print as blanks; the locale codes beside them stay readable.
+- Scripts that the Latin Modern fonts do not cover. Language names in the settings tables print in Latin letters, such as `Japanese` and `Ukrainian`, and any other text outside the Latin range prints as `?`.
 
 Compare a build against the live site with `https://docs.openhands.dev/llms.txt`, which lists every deployed page. Every page with an MDX file is in `docs.json`, and every page in `docs.json` is in a book.
 
